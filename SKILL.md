@@ -34,6 +34,9 @@ leftovers), `--match <text>`, `--regex <pattern>`.
 - **A delete needs the browser quit.** The LevelDB is locked, and a live browser
   rewrites the store from memory on exit. `--restart` quits it, deletes, and
   reopens every window in its own profile; without it the command refuses.
+  `--restart` is macOS only: on Windows and Linux, ask the user to quit the
+  browser. On Windows, Edge's Startup boost and background apps keep it running
+  with no window open - the command names this when it refuses.
 - **Read the profile first.** `list` works while the browser runs, so always show
   the user what will go before deleting.
 - **Sync-enabled profiles are skipped** - a local delete there is re-downloaded.

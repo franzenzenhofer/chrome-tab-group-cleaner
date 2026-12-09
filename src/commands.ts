@@ -21,6 +21,13 @@ export interface Options extends Selection {
 
 const say = (line: string): void => { process.stdout.write(`${line}\n`) }
 
+/** Only macOS can quit and reopen the browser; Windows keeps it alive in the background. */
+function quitHint (): string {
+  if (process.platform === 'darwin') return ', or pass --restart to have it quit and reopen your tabs'
+  if (process.platform === 'win32') return ', including in the background (turn off Startup boost and background apps in its settings, or end it in Task Manager)'
+  return ''
+}
+
 export function targets (options: Options): { browser: Browser, profiles: Profile[] } {
   const browser = browserById(options.browser)
   const all = profiles(browser, options.userDataDir)
@@ -95,7 +102,8 @@ async function deleteInProfile (profile: Profile, options: Options): Promise<voi
   if (keys.length === 0) { say('    nothing matched'); return }
   if (profile.syncsTabGroups && options.syncTombstone !== true) {
     say('    SKIPPED: this profile syncs tab groups, so a plain delete would be re-downloaded.')
-    say('    Turn "Tab groups" off in chrome://settings/syncSetup/advanced and leave it off,')
+    const toggle = browserById(options.browser).syncSettings ?? 'Turn "Tab groups" off in chrome://settings/syncSetup/advanced'
+    say(`    ${toggle} and leave it off,`)
     say('    or pass --sync-tombstone to commit the deletion to the account instead.')
     return
   }
@@ -121,7 +129,7 @@ export async function remove (options: Options): Promise<void> {
   const running = isRunning(browser)
   if (running && options.dryRun !== true) {
     if (options.restart !== true) {
-      throw new Error(`${browser.name} is running - quit it first, or pass --restart to have it quit and reopen your tabs`)
+      throw new Error(`${browser.name} is running - quit it first${quitHint()}`)
     }
     windows = captureWindows(browser, profiles(browser, options.userDataDir))
     say(`capturing ${windows.length} window(s), quitting ${browser.name}`)

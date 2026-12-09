@@ -9,6 +9,8 @@ export interface Browser {
   /** Process name to look for while deciding whether it is safe to write. */
   process: Partial<Record<NodeJS.Platform, string>>
   userData: Partial<Record<NodeJS.Platform, string>>
+  /** How to stop syncing tab groups, where Chrome's settings page does not exist. */
+  syncSettings?: string
 }
 
 const local = (): string => process.env['LOCALAPPDATA'] ?? join(homedir(), 'AppData/Local')
@@ -17,7 +19,7 @@ export const BROWSERS: Browser[] = [
   {
     id: 'chrome',
     name: 'Google Chrome',
-    process: { darwin: 'Google Chrome', linux: 'chrome' },
+    process: { darwin: 'Google Chrome', linux: 'chrome', win32: 'chrome.exe' },
     userData: {
       darwin: join(homedir(), 'Library/Application Support/Google/Chrome'),
       linux: join(homedir(), '.config/google-chrome'),
@@ -27,7 +29,7 @@ export const BROWSERS: Browser[] = [
   {
     id: 'chromium',
     name: 'Chromium',
-    process: { darwin: 'Chromium', linux: 'chromium' },
+    process: { darwin: 'Chromium', linux: 'chromium', win32: 'chrome.exe' },
     userData: {
       darwin: join(homedir(), 'Library/Application Support/Chromium'),
       linux: join(homedir(), '.config/chromium'),
@@ -37,7 +39,7 @@ export const BROWSERS: Browser[] = [
   {
     id: 'brave',
     name: 'Brave Browser',
-    process: { darwin: 'Brave Browser', linux: 'brave' },
+    process: { darwin: 'Brave Browser', linux: 'brave', win32: 'brave.exe' },
     userData: {
       darwin: join(homedir(), 'Library/Application Support/BraveSoftware/Brave-Browser'),
       linux: join(homedir(), '.config/BraveSoftware/Brave-Browser'),
@@ -47,7 +49,8 @@ export const BROWSERS: Browser[] = [
   {
     id: 'edge',
     name: 'Microsoft Edge',
-    process: { darwin: 'Microsoft Edge', linux: 'msedge' },
+    process: { darwin: 'Microsoft Edge', linux: 'msedge', win32: 'msedge.exe' },
+    syncSettings: 'Turn tab group sync off in edge://settings/profiles/sync',
     userData: {
       darwin: join(homedir(), 'Library/Application Support/Microsoft Edge'),
       linux: join(homedir(), '.config/microsoft-edge'),
@@ -69,10 +72,18 @@ export function userDataDir (browser: Browser, override?: string): string {
   return dir
 }
 
+/** True when `tasklist /FO CSV /NH` printed a row for this image; a miss prints a localized notice instead. */
+export const tasklistHas = (output: string, image: string): boolean =>
+  output.split(/\r?\n/).some((line) => line.toLowerCase().startsWith(`"${image.toLowerCase()}",`))
+
 /** A running browser holds the LevelDB lock and rewrites the store from memory when it exits. */
 export function isRunning (browser: Browser): boolean {
   const name = browser.process[process.platform]
   if (!name) throw new Error(`cannot check for a running ${browser.name} on ${process.platform}`)
+  if (process.platform === 'win32') {
+    const output = execFileSync('tasklist', ['/FI', `IMAGENAME eq ${name}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true })
+    return tasklistHas(output, name)
+  }
   try {
     execFileSync('pgrep', ['-x', name], { stdio: 'pipe' })
     return true

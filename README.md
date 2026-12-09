@@ -55,8 +55,15 @@ Then `--browser chrome|chromium|brave|edge`, `--profile <dir>`, `--all-profiles`
 `--orphans`, `--dry-run`, `--restart`, `--sync-tombstone`.
 
 The browser must be quit for a delete: the store is locked, and a live browser
-rewrites it from memory on exit. `--restart` quits it and reopens your tabs.
-Every delete backs the whole store up first; `restore` puts it back.
+rewrites it from memory on exit. `--restart` quits it and reopens your tabs
+(macOS only - elsewhere, quit it yourself). Every delete backs the whole store up
+first; `restore` puts it back.
+
+On Windows, closing the last window does not always end the browser: Edge's
+*Startup boost* and Chrome's and Edge's *background apps* keep it running, and
+the delete refuses until `tasklist` no longer shows `msedge.exe` / `chrome.exe` /
+`brave.exe`. Turn those off in the browser's system settings, or end the process
+in Task Manager.
 
 ## Where they live
 
